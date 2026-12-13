@@ -1,0 +1,96 @@
+# Pipeline CI/CD del juego Asteroids
+name: CI Asteroids
+
+# 1) Cuándo se ejecuta
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Variables de entorno
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # 2) Información del repositorio
+  info:
+    name: Información del repositorio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Mostrar datos del evento
+        run: |
+          echo "Repositorio: ${{ github.repository }}"
+          echo "Rama: ${{ github.ref_name }}"
+          echo "Evento: ${{ github.event_name }}"
+          echo "Autor: ${{ github.actor }}"
+      - name: Listar archivos
+        run: |
+          pwd
+          ls -la
+      - name: Últimos commits
+        run: git log --oneline -5
+
+  # 3) Lint y pruebas
+  test:
+    name: Lint y pruebas
+    runs-on: ubuntu-latest
+    needs: info
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+      - name: Instalar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Mostrar versiones
+        run: |
+          node --version
+          npm --version
+      - name: Revisar sintaxis (lint)
+        run: npm run lint
+      - name: Ejecutar pruebas
+        run: npm test
+
+  # 4) Construir el sitio
+  build:
+    name: Construir el sitio
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+      - name: Crear carpeta dist
+        run: |
+          mkdir -p dist
+          cp index.html game.js favicon.svg dist/
+          ls -la dist
+      - name: Subir artefacto para GitHub Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  # 5) Despliegue en GitHub Pages (solo en main)
+  deploy:
+    name: Desplegar en GitHub Pages
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: despliegue
+        uses: actions/deploy-pages@v4
