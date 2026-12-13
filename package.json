@@ -1,0 +1,10 @@
+{
+  "name": "asteroids-game",
+  "version": "1.0.0",
+  "description": "Juego Asteroids con pipeline CI en GitHub Actions",
+  "private": true,
+  "scripts": {
+    "lint": "node --check game.js",
+    "test": "node --test tests/juego.test.js"
+  }
+}
